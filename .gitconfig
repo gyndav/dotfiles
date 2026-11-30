@@ -24,8 +24,8 @@
 	stashes = stash list
 	lg = log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit
 	wip = !git add . && git commit -m 'WIP'
-	sync = !git co main && git pull --rebase && git co - && git rebase main
-	rewrite = !git rebase -i $(git merge-base main HEAD)
+	sync = !git fetch origin && git rebase origin/main
+	rewrite = !git fetch origin && git rebase -i $(git merge-base origin/main HEAD)
 	merged = branch --merged
 	unmerged = branch --no-merged
 	del = branch -D
@@ -64,7 +64,7 @@
 
 [status]
 	showUntrackedFiles = all
-	submoduleSummary = true
+	submoduleSummary = false
 
 [transfer]
 	fsckobjects = true
@@ -87,6 +87,7 @@
 
 [branch]
 	sort = -committerdate
+	autoSetupMerge = simple
 
 [include]
 	path = ~/.gitconfig_local
@@ -152,3 +153,6 @@
 
 [maintenance]
 	repo = /Users/davidg/.dotfiles
+	repo = /Users/davidg/Developer/sweetch-club/sweetch
+	repo = /Users/davidg/Developer/sweetch-club/embedded
+	repo = /Users/davidg/Developer/sweetch-club/mobile
