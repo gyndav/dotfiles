@@ -186,7 +186,8 @@ cask "spotify"
 cask "vlc"
 cask "space-rabbit"
 cask "logi-options+"
-cask "splashtop-business"
+# Remote-access client. Install by hand; rocknroll must not install it unattended.
+# cask "splashtop-business"
 
 # --- AI ---
 cask "opencode-desktop"

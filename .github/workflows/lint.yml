@@ -17,8 +17,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install fish
-        run: brew install fish
+      - name: Install fish and gnupg
+        run: |
+          brew install fish gnupg
+          fish_version="$(fish --version)"
+          case "$fish_version" in
+            "fish, version 4.9.3") ;;
+            *)
+              echo "expected fish 4.9.3, got: $fish_version" >&2
+              exit 1
+              ;;
+          esac
 
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
@@ -28,7 +37,7 @@ jobs:
       - name: Run pre-commit hooks on all files
         run: lefthook run pre-commit --all-files
 
-      - name: Check commit messages
+      - name: Check commit messages on pull requests
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -36,6 +45,24 @@ jobs:
         run: |
           status=0
           for sha in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
+            git log -1 --format=%B "$sha" | .lefthook/check-commit-msg - || status=1
+          done
+          exit "$status"
+
+      - name: Check commit messages on push
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          case "$BEFORE" in
+            "" | 0000000000000000000000000000000000000000)
+              echo "Skipping commit-message check for an empty push range"
+              exit 0
+              ;;
+          esac
+          status=0
+          for sha in $(git rev-list --no-merges "$BEFORE..$SHA"); do
             git log -1 --format=%B "$sha" | .lefthook/check-commit-msg - || status=1
           done
           exit "$status"
