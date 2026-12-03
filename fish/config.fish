@@ -6,7 +6,10 @@
 set -gx LANG 'en_US.UTF-8'
 set -gx LC_ALL 'en_US.UTF-8'
 
-set -gx EDITOR 'subl --wait'
+# One path, not 'subl --wait': that string is a single argv0, so fish and
+# execvp look for a command of that name. bin/subl-wait execs subl --wait.
+set -gx EDITOR $HOME/.dotfiles/bin/subl-wait
+set -gx VISUAL $HOME/.dotfiles/bin/subl-wait
 set -gx PAGER less
 
 # Don't clear the screen after quitting a manual page

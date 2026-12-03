@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+# EDITOR and VISUAL must be one executable. A value like "subl --wait" is a
+# single argv0, so fish and execvp look for a command with that name.
+set -eu
+exec /opt/homebrew/bin/subl --wait "$@"
