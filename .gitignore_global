@@ -46,3 +46,6 @@ Thumbs.db
 ########
 **/.claude/settings.local.json
 .serena/
+
+# SwiftPM / sourcekit-lsp cache that editors drop at repo roots
+.build/
