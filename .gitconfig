@@ -4,7 +4,7 @@
 
 [core]
 	excludesfile = ~/.gitignore_global
-	editor = code --wait
+	editor = /opt/homebrew/bin/code --wait
 	protectHFS = true
 	protectNTFS = true
 	preloadindex = true
@@ -49,7 +49,7 @@
 	root = rev-parse --show-toplevel
 
 [push]
-	followTags = true
+	followTags = false
 	autoSetupRemote = true
 
 [merge]
@@ -72,11 +72,11 @@
 # GitHub auth via gh (macOS keychain) — no plaintext ~/.git-credentials
 [credential "https://github.com"]
 	helper =
-	helper = !/opt/homebrew/bin/gh auth git-credential
+	helper = !~/.dotfiles/bin/git-credential-gh
 
 [credential "https://gist.github.com"]
 	helper =
-	helper = !/opt/homebrew/bin/gh auth git-credential
+	helper = !~/.dotfiles/bin/git-credential-gh
 
 [pull]
 	rebase = true
@@ -150,9 +150,3 @@
 
 [init]
 	defaultBranch = main
-
-[maintenance]
-	repo = /Users/davidg/.dotfiles
-	repo = /Users/davidg/Developer/sweetch-club/sweetch
-	repo = /Users/davidg/Developer/sweetch-club/embedded
-	repo = /Users/davidg/Developer/sweetch-club/mobile

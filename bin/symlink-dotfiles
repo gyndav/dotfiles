@@ -40,4 +40,7 @@ for subdir in conf.d functions; do
 done
 
 echo '--> Removing broken fish symlinks'
-find -L "$HOME/.config/fish/conf.d" "$HOME/.config/fish/functions" -type l -exec rm {} +
+for dir in "$HOME/.config/fish/conf.d" "$HOME/.config/fish/functions"; do
+  # Depth 1 and no -L: never follow a symlink to a directory.
+  find "$dir" -maxdepth 1 -type l ! -exec test -e {} \; -exec rm {} +
+done

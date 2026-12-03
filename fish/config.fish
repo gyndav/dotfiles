@@ -64,12 +64,25 @@ if status is-interactive
     # Needed to prevent GPG issues
     set -gx GPG_TTY (tty)
 
-    type -q fzf; and fzf --fish | source
+    if test -x /opt/homebrew/bin/fzf
+        /opt/homebrew/bin/fzf --fish | source
+    else if test -x /usr/local/bin/fzf
+        /usr/local/bin/fzf --fish | source
+    end
 end
 
-#
-# Local config (not versioned)
-#
-if test -f ~/.localrc.fish
-    source ~/.localrc.fish
+# Local config (not versioned). Source it only when this user owns it and
+# group/other cannot write it.
+if test -f "$HOME/.localrc.fish"
+    set -l localrc_owner (stat -f '%u' "$HOME/.localrc.fish")
+    set -l localrc_mode (stat -f '%Lp' "$HOME/.localrc.fish")
+    set -l localrc_group (string sub --start -2 --length 1 -- $localrc_mode)
+    set -l localrc_other (string sub --start -1 --length 1 -- $localrc_mode)
+    if test "$localrc_owner" = (id -u)
+        and not contains -- $localrc_group 2 3 6 7
+        and not contains -- $localrc_other 2 3 6 7
+        source "$HOME/.localrc.fish"
+    else
+        echo "refusing to source ~/.localrc.fish (owner or mode is unsafe)" >&2
+    end
 end

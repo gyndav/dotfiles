@@ -38,6 +38,26 @@ pre-commit:
       glob: ".github/workflows/*.{yml,yaml}"
       run: actionlint {staged_files}
 
+    - name: editor-contract
+      glob: ["fish/config.fish", "bin/subl-wait", "tests/editor-contract.sh"]
+      run: tests/editor-contract.sh
+
+    - name: prompt-controls
+      glob: ["fish/functions/fish_prompt.fish", "tests/prompt-controls.fish"]
+      run: fish tests/prompt-controls.fish
+
+    - name: localrc-guard
+      glob: ["fish/config.fish", "tests/localrc-source.fish", "tests/localrc-guard.sh"]
+      run: tests/localrc-guard.sh
+
+    - name: git-credential-gh
+      glob: ["bin/git-credential-gh", "tests/git-credential-gh.sh"]
+      run: tests/git-credential-gh.sh
+
+    - name: mac-migration
+      glob: ["mac_migration.sh", "bin/restore-mac.sh", "bin/install-homebrew.sh", "tests/mac-migration.sh"]
+      run: tests/mac-migration.sh
+
 commit-msg:
   jobs:
     - name: conventional-commit

@@ -2,12 +2,25 @@
 
 # credits to mbynens https://mths.be/osx
 
-# Keep-alive: update existing `sudo` time stamp until `.macos` has finished
+# Keep-alive: refresh the sudo timestamp until this script exits.
+# `set -e` must not kill the loop when `sudo -n` has no ticket yet.
+set -eu
+
+keepalive_pid=""
+cleanup() {
+  if [ -n "$keepalive_pid" ]; then
+    kill "$keepalive_pid" 2>/dev/null || true
+  fi
+  sudo -k || true
+}
+trap cleanup EXIT
+
 while true; do
-  sudo -n true
+  sudo -n true || true
   sleep 60
   kill -0 "$$" || exit
 done 2>/dev/null &
+keepalive_pid=$!
 
 # require admin privileges
 sudo -v
@@ -98,12 +111,21 @@ sudo defaults write /Library/Preferences/com.apple.windowserver DisplayResolutio
 #
 
 # Raise the maxfiles hard limit at boot, which `ulimit -n 65536` in
-# fish/config.fish depends on. Copied only when the plist changed; loaded
-# whenever launchd doesn't have it (so a failed bootstrap is retried).
+# fish/config.fish depends on. The new plist is staged aside and checked
+# before launchd drops the running job, so a failed copy cannot bootout a
+# good daemon and leave nothing in its place.
+REPO_PLIST="$(cd "$(dirname "$0")/.." && pwd)/limit.maxfiles.plist"
 PLIST=/Library/LaunchDaemons/limit.maxfiles.plist
-if ! cmp -s "$(dirname "$0")/../limit.maxfiles.plist" "$PLIST"; then
+
+plutil -lint "$REPO_PLIST"
+
+if ! cmp -s "$REPO_PLIST" "$PLIST"; then
+  staged="$(mktemp)"
+  cp "$REPO_PLIST" "$staged"
+  sudo install -m 644 -o root -g wheel "$staged" "${PLIST}.new"
+  rm -f "$staged"
   sudo launchctl bootout system "$PLIST" 2>/dev/null || true
-  sudo install -m 644 -o root -g wheel "$(dirname "$0")/../limit.maxfiles.plist" "$PLIST"
+  sudo mv "${PLIST}.new" "$PLIST"
 fi
 sudo launchctl enable system/limit.maxfiles
 if ! sudo launchctl print system/limit.maxfiles >/dev/null 2>&1; then

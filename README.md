@@ -14,7 +14,7 @@ macOS development environment. One command to bootstrap a new machine — Fish s
 - **Homebrew** — 95+ formulae + 35+ casks declared in a `Brewfile`: dev tools, cloud/infra CLIs, editors, fonts, security, AI/LLM tooling
 - **macOS defaults** — trackpad, keyboard, Finder, Safari, UI preferences, and a raised open-files limit
 - **Languages** — Node 26, Ruby 3.4, Go 1.27, Python 3.14, Java 17, Rust, uv, Bun via mise
-- **Mac migration** — full backup/restore script for moving to a new machine
+- **Mac migration** — encrypted backup and restore for moving to a new machine
 
 ## Setup
 
@@ -46,10 +46,12 @@ Homebrew only loads packages from trusted third-party taps. On a new machine, if
 Migrating from another Mac:
 
 ```sh
-# On the old machine — backs up SSH/GPG keys, cloud credentials, VS Code settings, .env files, Documents, and more
+# On the old machine. Secrets go into secrets.tar.gz.gpg; gpg asks for a passphrase.
 ./mac_migration.sh /Volumes/Backup
 
-# On the new machine — run the generated restore script, then rocknroll
+# On the new machine, run the generated restore.sh, then rocknroll.
+# restore.sh asks before writing ~/.localrc.fish.
+# .env files are listed and are not copied back into projects.
 ```
 
 ## Structure
@@ -58,7 +60,10 @@ Migrating from another Mac:
 .dotfiles/
 ├── bin/
 │   ├── rocknroll           # bootstrap: Homebrew + Brewfile + symlinks + git hooks + Fish as default shell
+│   ├── install-homebrew.sh # Homebrew installer pinned to a reviewed commit
+│   ├── git-credential-gh   # gh credential helper without a PATH lookup
 │   ├── osx                 # macOS defaults (trackpad, keyboard, Finder, Safari, UI) + maxfiles LaunchDaemon
+│   ├── restore-mac.sh      # restores an encrypted mac_migration backup
 │   └── symlink-dotfiles    # symlink manager (backs up real files it would replace)
 ├── fish/
 │   ├── config.fish         # environment, PATH, integrations (gcloud, fzf, mise)
@@ -78,7 +83,8 @@ Migrating from another Mac:
 ├── .gitignore_global       # global gitignore
 ├── mise/
 │   └── config.toml         # mise tool versions (node, ruby, go, python, java, rust, uv, bun, yarn)
-└── mac_migration.sh        # full workstation backup/restore
+├── tests/                  # editor contract, localrc mode, and migration fixtures
+└── mac_migration.sh        # encrypted workstation backup
 ```
 
 ## Highlights
@@ -95,10 +101,14 @@ Rebase-by-default, GPG signing on every commit, rerere, and fsmonitor + protocol
 |-------|-------------|
 | `wip` | Stage everything and commit "WIP" |
 | `sync` | Rebase current branch onto main |
-| `nevermind` | Hard reset + clean working tree |
+| `nevermind` | Hard reset and clean untracked files, leaving ignored files |
+| `untracked` | Delete untracked files, leaving ignored files |
+| `purge` | Delete untracked and ignored files |
 | `please` | Force-push with lease |
 | `precommit` | Review staged diff before committing |
 | `rewrite` | Interactive rebase from merge-base |
+
+`.env` is ignored. `nevermind` leaves it in the tree. `purge` deletes ignored files, including `.env`.
 
 ### Modern CLI replacements
 

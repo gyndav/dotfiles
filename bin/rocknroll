@@ -1,9 +1,14 @@
 #!/usr/bin/env sh
+# Bootstrap a Mac from this repo. A Brewfile failure or a missing required
+# command still finishes symlinks, hooks, and the login shell, then exits
+# non-zero without replacing the current process.
+set -eu
 
-if ! type 'brew' >/dev/null 2>&1; then
-  echo '--> Installing Homebrew'
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-fi
+DOTFILES="$(cd "$(dirname "$0")/.." && pwd)"
+bundle_failed=0
+
+echo '--> Installing Homebrew'
+"$DOTFILES/bin/install-homebrew.sh"
 
 # Ensure Homebrew is in PATH (needed when running from a bare shell)
 if [ -x /opt/homebrew/bin/brew ]; then
@@ -12,14 +17,10 @@ elif [ -x /usr/local/bin/brew ]; then
   eval "$(/usr/local/bin/brew shellenv)"
 fi
 
-DOTFILES="$(cd "$(dirname "$0")/.." && pwd)"
-
-# Packages are declared in the Brewfile. `brew bundle` keeps going past a
-# package that fails and exits non-zero at the end; carry on with the rest of
-# the bootstrap either way so one unavailable cask never blocks the setup.
 echo '--> BREW ALL THE THINGS!'
 if ! brew bundle --file "$DOTFILES/Brewfile"; then
-  echo '!!! Some Brewfile entries failed to install; see above. Continuing.' >&2
+  echo '!!! Some Brewfile entries failed to install; see above.' >&2
+  bundle_failed=1
 fi
 
 echo '--> LETS CODE!'
@@ -31,25 +32,42 @@ echo '--> Installing git hooks'
 (cd "$DOTFILES" && mise trust && mise install && mise exec -- lefthook install)
 
 echo '--> Setting fish as default shell'
-FISH="$(brew --prefix 2>/dev/null)/bin/fish"
+FISH="$(brew --prefix)/bin/fish"
+prev="$(dscl . -read "/Users/$USER" UserShell | awk '{print $2}')"
+echo "--> Current login shell: $prev"
 if [ -x "$FISH" ]; then
   if ! grep -qxF "$FISH" /etc/shells; then
     echo "$FISH" | sudo tee -a /etc/shells
   fi
-  if [ "$(dscl . -read "/Users/$USER" UserShell | awk '{print $2}')" != "$FISH" ]; then
+  if [ "$prev" != "$FISH" ]; then
     chsh -s "$FISH"
   fi
 else
   echo "!!! fish not found at $FISH; login shell left unchanged." >&2
+  bundle_failed=1
 fi
 
-# local files
+for cmd in gh git-lfs gpg; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "!!! $cmd is not installed" >&2
+    bundle_failed=1
+  fi
+done
+
 if [ ! -f ~/.localrc.fish ]; then
   touch ~/.localrc.fish
 fi
 
 echo '--> Cleanup Homebrew formulas'
-brew cleanup
+if ! brew cleanup; then
+  echo '!!! brew cleanup failed' >&2
+  bundle_failed=1
+fi
+
+if [ "$bundle_failed" -ne 0 ]; then
+  echo '!!! Bootstrap finished with failures; not starting a new shell.' >&2
+  exit 1
+fi
 
 if [ -x "$FISH" ]; then
   echo '--> Refreshing terminal'

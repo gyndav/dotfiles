@@ -1,3 +1,8 @@
+# Drop ASCII controls so a branch name cannot rewrite the terminal.
+function prompt_branch_text
+    string replace -ra '[[:cntrl:]]' '' -- $argv[1]
+end
+
 # Pure prompt — ported from https://github.com/sindresorhus/pure
 #
 # Layout:
@@ -34,7 +39,7 @@ function fish_prompt
         for line in $git_status
             switch $line
                 case "# branch.head *"
-                    set branch (string replace "# branch.head " "" $line)
+                    set branch (prompt_branch_text (string replace "# branch.head " "" $line))
                 case "# branch.oid *"
                     set oid (string replace "# branch.oid " "" $line)
                 case "# branch.ab *"
