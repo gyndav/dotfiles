@@ -6,7 +6,13 @@ set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 real_home="$HOME"
 vars="$real_home/.config/fish/fish_variables"
-before="$(stat -f '%m %z' "$vars")"
+# A new fish install has no universal-variable file. Record absence the same
+# way as a snapshot so CI fails if the test creates one in the real home.
+if [ -e "$vars" ]; then
+  before="$(stat -f '%m %z' "$vars")"
+else
+  before="absent"
+fi
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/home" "$tmp/xdg"
@@ -18,8 +24,12 @@ fi
 
 XDG_CONFIG_HOME="$tmp/xdg" HOME="$tmp/home" fish "$ROOT/tests/localrc-source.fish"
 
-after="$(stat -f '%m %z' "$vars")"
+if [ -e "$vars" ]; then
+  after="$(stat -f '%m %z' "$vars")"
+else
+  after="absent"
+fi
 if [ "$before" != "$after" ]; then
-  echo "fish universal variables were modified" >&2
+  printf 'fish universal variables changed (%s -> %s)\n' "$before" "$after" >&2
   exit 1
 fi
