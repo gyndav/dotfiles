@@ -24,11 +24,11 @@ pre-commit:
       run: plutil -lint {staged_files}
 
     - name: shellcheck
-      glob: ["bin/*", "*.sh", ".lefthook/*"]
+      glob: ["bin/*", "*.sh", "tests/*.sh", ".lefthook/*"]
       run: shellcheck {staged_files}
 
     - name: shfmt
-      glob: ["bin/*", "*.sh", ".lefthook/*"]
+      glob: ["bin/*", "*.sh", "tests/*.sh", ".lefthook/*"]
       run: shfmt -d {staged_files}
 
     - name: editorconfig
